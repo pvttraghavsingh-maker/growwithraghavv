@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grow with Raghv · Editor</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@500;700;800&family=Caveat:wght@700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root {
+    --black: #0b0b0b;
+    --panel: #141414;
+    --yellow: #FFC400;
+    --white: #FFFFFF;
+    --grey: #b5b5b5;
+    --line: #3a3a3a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: Manrope, system-ui, sans-serif;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  .anton { font-family: Anton, Impact, sans-serif; text-transform: uppercase; font-weight: 400; }
+  .caveat { font-family: Caveat, cursive; }
+
+  /* Nav */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 18px 40px;
+    background: linear-gradient(to bottom, rgba(11,11,11,.9), rgba(11,11,11,0));
+  }
+  .logo { font-family: Anton, sans-serif; font-size: 22px; letter-spacing: 1px; text-transform: uppercase; }
+  .logo span { color: var(--yellow); }
+  nav ul { display: flex; gap: 28px; list-style: none; }
+  nav ul a { font-weight: 800; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: var(--grey); transition: color .2s; }
+  nav ul a:hover { color: var(--yellow); }
+
+  /* Hero */
+  .hero {
+    position: relative; height: 100vh; min-height: 680px;
+    display: grid; grid-template-columns: 1.05fr 1fr; align-items: center;
+    padding: 0 6vw; overflow: hidden;
+  }
+  #scene {
+    position: absolute; inset: 0; z-index: 0;
+  }
+  .hero-text { position: relative; z-index: 2; }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 26px; }
+  .pill {
+    border: 2px solid var(--black); background: var(--yellow); color: var(--black);
+    border-radius: 99px; padding: 5px 14px; font-weight: 800; font-size: 11px; letter-spacing: 1.5px;
+  }
+  .hero h1 {
+    font-family: Anton, sans-serif; font-weight: 400; text-transform: uppercase;
+    font-size: clamp(64px, 10vw, 150px); line-height: .92; letter-spacing: -.5px;
+  }
+  .hero h1 .y { color: var(--yellow); display: block; }
+  .tagline { font-family: Caveat, cursive; font-size: 34px; color: var(--yellow); margin-top: 18px; }
+  .sub {
+    font-weight: 700; font-size: 17px; line-height: 1.5; color: var(--grey);
+    max-width: 480px; margin: 22px 0 36px;
+  }
+  .strap { font-weight: 800; letter-spacing: 6px; font-size: 13px; color: var(--white); }
+  .cta {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--yellow); color: #0b0b0b;
+    font-weight: 800; font-size: 14px; letter-spacing: 1.5px; text-transform: uppercase;
+    padding: 16px 28px; border-radius: 99px; transition: transform .2s, box-shadow .2s;
+    margin-top: 34px;
+  }
+  .cta:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(255,196,0,.35); }
+  .scroll-hint {
+    position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+    font-weight: 800; font-size: 11px; letter-spacing: 3px; color: var(--grey);
+    z-index: 2;
+  }
+
+  /* Sections */
+  section { position: relative; padding: 120px 6vw; border-top: 1px solid var(--line); }
+  .head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 14px; margin-bottom: 56px; }
+  .head h2 { font-family: Anton, sans-serif; font-weight: 400; font-size: clamp(40px, 6vw, 76px); text-transform: uppercase; color: var(--yellow); }
+  .head .caveat { font-size: 32px; color: var(--white); }
+
+  .services { display: grid; grid-template-columns: 1fr 1fr; column-gap: 60px; }
+  .svc {
+    display: flex; gap: 22px; padding: 26px 0; border-top: 1px solid var(--line);
+    opacity: 0; transform: translateY(30px);
+    transition: opacity .7s ease, transform .7s ease, border-color .3s;
+  }
+  .svc.in { opacity: 1; transform: none; }
+  .svc:hover { border-color: var(--yellow); }
+  .svc .n { font-family: Anton, sans-serif; font-size: 40px; color: var(--yellow); min-width: 56px; line-height: 1; }
+  .svc h3 { font-weight: 800; font-size: 19px; margin-bottom: 6px; }
+  .svc p { font-size: 14px; line-height: 1.5; color: var(--grey); }
+
+  /* Outcomes strip */
+  .outcomes {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    border: 2px solid var(--yellow); border-radius: 16px; overflow: hidden;
+  }
+  .outcomes div {
+    text-align: center; padding: 30px 10px; font-weight: 800; font-size: 13px; letter-spacing: 2px;
+    transition: background .3s, color .3s;
+  }
+  .outcomes div + div { border-left: 1px solid var(--yellow); }
+  .outcomes div:hover { background: var(--yellow); color: #0b0b0b; }
+
+  /* Contact card */
+  .contact { display: grid; grid-template-columns: 1.2fr 1fr; gap: 60px; align-items: center; }
+  .card-box {
+    border: 3px solid var(--yellow); border-radius: 22px; padding: 44px;
+    background: var(--panel); position: relative; overflow: hidden;
+  }
+  .card-box .caveat { font-size: 36px; color: var(--yellow); }
+  .card-box .name { font-family: Anton, sans-serif; font-size: 62px; line-height: 1; text-transform: uppercase; margin-top: 6px; }
+  .card-box .role { font-weight: 800; letter-spacing: 4px; font-size: 13px; color: var(--yellow); margin-top: 8px; }
+  .info { margin-top: 34px; display: flex; flex-direction: column; gap: 14px; font-weight: 800; font-size: 20px; }
+  .info span { color: var(--yellow); display: inline-block; min-width: 72px; }
+  .qr {
+    margin-top: 30px; width: 200px; height: 200px; border: 3px dashed var(--yellow); border-radius: 16px;
+    display: flex; align-items: center; justify-content: center; background: #FFFFFF; padding: 8px;
+  }
+  .qr img, .qr canvas { width: 100% !important; height: auto !important; display: block; }
+  .contact-copy p { font-size: 18px; line-height: 1.6; color: var(--grey); margin-bottom: 26px; }
+  .contact-copy .anton { font-size: 44px; line-height: 1.05; color: var(--white); margin-bottom: 18px; }
+  .contact-copy .anton em { font-style: normal; color: var(--yellow); }
+
+  footer {
+    padding: 34px 6vw; border-top: 1px solid var(--line);
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    font-weight: 800; font-size: 12px; letter-spacing: 2px; color: var(--grey);
+  }
+
+  .edit-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .edit-card {
+    border: 2px solid var(--line); border-radius: 18px; padding: 30px;
+    background: var(--panel); transition: border-color .3s, transform .3s;
+    opacity: 0; transform: translateY(30px);
+  }
+  .edit-card.in { opacity: 1; transform: none; }
+  .edit-card:hover { border-color: var(--yellow); transform: translateY(-6px); }
+  .edit-card .tag {
+    font-weight: 800; font-size: 11px; letter-spacing: 2px; color: var(--yellow); margin-bottom: 14px;
+  }
+  .edit-card h3 { font-family: Anton, sans-serif; font-weight: 400; font-size: 28px; text-transform: uppercase; margin-bottom: 12px; }
+  .edit-card p { font-size: 15px; line-height: 1.6; color: var(--grey); }
+  .edit-card ul { list-style: none; margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .edit-card li { font-size: 14px; color: var(--white); font-weight: 700; padding-left: 18px; position: relative; }
+  .edit-card li::before { content: ""; position: absolute; left: 0; top: 8px; width: 8px; height: 8px; background: var(--yellow); border-radius: 2px; }
+  .edit-flow { margin-top: 56px; display: grid; grid-template-columns: repeat(4, 1fr); border: 2px solid var(--yellow); border-radius: 16px; overflow: hidden; }
+  .edit-flow div { padding: 26px 18px; font-size: 13px; line-height: 1.5; color: var(--grey); }
+  .edit-flow div + div { border-left: 1px solid var(--yellow); }
+  .edit-flow b { display: block; font-family: Anton, sans-serif; font-weight: 400; font-size: 26px; color: var(--yellow); margin-bottom: 6px; letter-spacing: 1px; }
+
+  @media (max-width: 900px) {
+    nav ul { display: none; }
+    .hero { grid-template-columns: 1fr; padding-top: 90px; align-content: center; }
+    .hero-text { pointer-events: none; }
+    .hero-text .cta { pointer-events: auto; }
+    .services, .contact { grid-template-columns: 1fr; }
+    .outcomes { grid-template-columns: 1fr 1fr; }
+    .outcomes div:nth-child(3) { border-left: none; }
+    .outcomes div:nth-child(n+3) { border-top: 1px solid var(--yellow); }
+    section { padding: 90px 6vw; }
+    .card-box { padding: 30px; }
+    .card-box .name { font-size: 46px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Raghv<span>.</span>Singh</div>
+  <ul>
+    <li><a href="#services">Services</a></li>
+    <li><a href="#editing">Editing</a></li>
+    <li><a href="#outcomes">Results</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<header class="hero">
+  <div id="scene"></div>
+  <div class="hero-text">
+    <div class="pill-row">
+      <span class="pill">INSTAGRAM</span>
+      <span class="pill">YOUTUBE</span>
+      <span class="pill">LINKEDIN</span>
+      <span class="pill">X</span>
+    </div>
+    <h1>Grow with<span class="y">Raghv</span></h1>
+    <div class="strap" style="margin-top:26px">STRATEGY &nbsp;/&nbsp; CONTENT &nbsp;/&nbsp; GROWTH</div>
+    <div class="tagline">Your Brand, Our Strategy.</div>
+    <p class="sub">Let’s turn your ideas into scroll-stopping content and your brand into a community!</p>
+    <a href="#contact" class="cta">Let’s grow together →</a>
+  </div>
+  <div class="scroll-hint">SCROLL</div>
+</header>
+
+<section id="services">
+  <div class="head">
+    <h2>Services I offer</h2>
+    <div class="caveat">Good Content Builds Great Brands</div>
+  </div>
+  <div class="services" id="svcList"></div>
+</section>
+
+<section id="editing">
+  <div class="head">
+    <h2>Editing that grows you</h2>
+    <div class="caveat">Every cut is built to hold attention</div>
+  </div>
+  <div class="edit-grid">
+    <div class="edit-card">
+      <div class="tag">01 · SHORT-FORM</div>
+      <h3>Reels & Shorts</h3>
+      <p>Fast, clean edits designed for the first three seconds, so people stay to the end.</p>
+      <ul>
+        <li>Hook-first openings</li>
+        <li>Tight pacing and jump cuts</li>
+        <li>On-trend audio and transitions</li>
+      </ul>
+    </div>
+    <div class="edit-card">
+      <div class="tag">02 · CAPTIONS</div>
+      <h3>Captions & Text</h3>
+      <p>Readable, on-brand captions that work with the sound off, which is how most people scroll.</p>
+      <ul>
+        <li>Word-by-word animated subtitles</li>
+        <li>Brand fonts and colours</li>
+        <li>Keyword-rich on-screen text</li>
+      </ul>
+    </div>
+    <div class="edit-card">
+      <div class="tag">03 · COVERS</div>
+      <h3>Thumbnails & Covers</h3>
+      <p>Click-worthy covers and profile visuals that match your feed and stop the thumb.</p>
+      <ul>
+        <li>Consistent grid aesthetic</li>
+        <li>A/B tested cover options</li>
+        <li>Clear, readable headlines</li>
+      </ul>
+    </div>
+    <div class="edit-card">
+      <div class="tag">04 · STORY</div>
+      <h3>Long-form Edits</h3>
+      <p>YouTube and LinkedIn videos shaped into a clear story with a beginning, a middle and a payoff.</p>
+      <ul>
+        <li>Script-to-cut structure</li>
+        <li>Chapters and retention cuts</li>
+        <li>Sound design and colour grading</li>
+      </ul>
+    </div>
+    <div class="edit-card">
+      <div class="tag">05 · REPURPOSE</div>
+      <h3>Repurposing</h3>
+      <p>One long video becomes a week of content, cut and formatted for every platform.</p>
+      <ul>
+        <li>Long video into 5 to 10 clips</li>
+        <li>Resized for each platform</li>
+        <li>Consistent posting calendar</li>
+      </ul>
+    </div>
+    <div class="edit-card">
+      <div class="tag">06 · REVIEW</div>
+      <h3>Feedback Loop</h3>
+      <p>Every edit is checked against your analytics, so the next video performs better than the last.</p>
+      <ul>
+        <li>Watch-time and retention review</li>
+        <li>Monthly editing report</li>
+        <li>Revisions until you approve</li>
+      </ul>
+    </div>
+  </div>
+  <div class="edit-flow">
+    <div><b>01 Brief</b>We agree on your goals, tone and audience.</div>
+    <div><b>02 Edit</b>I cut, caption and design the content.</div>
+    <div><b>03 Publish</b>Posts go out on a schedule that fits your audience.</div>
+    <div><b>04 Grow</b>We measure results and refine the next batch.</div>
+  </div>
+</section>
+
+<section id="outcomes">
+  <div class="outcomes">
+    <div>MORE REACH</div>
+    <div>REAL ENGAGEMENT</div>
+    <div>BETTER CONVERSIONS</div>
+    <div>LONG TERM GROWTH</div>
+  </div>
+</section>
+
+<section id="contact">
+  <div class="contact">
+    <div class="card-box">
+      <div class="caveat">Let’s Grow Together</div>
+      <div class="name">Raghv Singh</div>
+      <div class="role">EDITOR</div>
+      <div class="info">
+        <div><span>IG</span>@growithraghav</div>
+        <div><span>PH</span>9918861513</div>
+        <div><span>MAIL</span>growwithraghav1907@gmail.com</div>
+      </div>
+      <div class="qr" id="qrBox" aria-label="QR code linking to growwithraghav.github.io"></div>
+    </div>
+    <div class="contact-copy">
+      <div class="anton">More views.<br><em>More growth.</em></div>
+      <p>Ready to turn your ideas into content people stop for? Reach out and let’s build a plan for your brand.</p>
+      <a href="tel:9918861513" class="cta">Call 9918861513</a>
+      <a href="mailto:growwithraghav1907@gmail.com" class="cta">Send email</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span>© 2026 Raghv Singh · growwithraghav1907@gmail.com</span>
+  <span>Strategy · Content · Growth</span>
+</footer>
+
+<script>
+/* ---------- QR code linking to the live site ---------- */
+new QRCode(document.getElementById("qrBox"), {
+  text: "https://pvttraghavsingh-maker.github.io/growwithraghav.github.io/",
+  width: 184,
+  height: 184,
+  colorDark: "#0b0b0b",
+  colorLight: "#FFFFFF",
+  correctLevel: QRCode.CorrectLevel.M
+});
+
+/* ---------- Services list (from the card) ---------- */
+const services = [
+  ["Social Media Strategy", "Customized plans to grow your brand and reach your target audience."],
+  ["Content Creation", "Eye-catching posts, reels, stories and creatives that get engagement."],
+  ["Posting & Scheduling", "Consistent and timely posting for maximum reach and visibility."],
+  ["Social Media Management", "Daily handling, community engagement and brand interaction."],
+  ["Graphic Designing", "Professional and aesthetic designs for your brand’s identity."],
+  ["Video Editing & Reels", "Short-form videos, reels and motion edits that stand out."],
+  ["Analytics & Reporting", "Track performance, measure growth and improve strategies."],
+  ["Brand Building", "Build a strong presence, create a unique identity and increase trust."],
+  ["Paid Ads Campaigns", "Targeted ad strategies to get real results and better conversions."],
+  ["Profile Optimization", "Make your social media pages look professional, engaging and on-brand."]
+];
+const list = document.getElementById("svcList");
+services.forEach(([title, desc], i) => {
+  const el = document.createElement("div");
+  el.className = "svc";
+  el.innerHTML = `<div class="n">${String(i + 1).padStart(2, "0")}</div><div><h3>${title}</h3><p>${desc}</p></div>`;
+  list.appendChild(el);
+});
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+}, { threshold: 0.15 });
+document.querySelectorAll(".svc").forEach(el => io.observe(el));
+document.querySelectorAll(".edit-card").forEach(el => io.observe(el));
+
+/* ---------- 3D scene ---------- */
+const host = document.getElementById("scene");
+const YELLOW = 0xFFC400, BLACK = 0x0b0b0b;
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x0b0b0b, 8, 16);
+
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+camera.position.set(0, 0, 7.5);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+host.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+const key = new THREE.DirectionalLight(0xffffff, 1.1);
+key.position.set(3, 4, 5);
+scene.add(key);
+const rim = new THREE.PointLight(YELLOW, 1.4, 20);
+rim.position.set(-4, -2, 3);
+scene.add(rim);
+
+/* Card texture drawn from the card design */
+function makeCardTexture() {
+  const c = document.createElement("canvas");
+  c.width = 1024; c.height = 640;
+  const g = c.getContext("2d");
+  g.fillStyle = "#FFC400"; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = "#0b0b0b";
+  g.font = "700 46px Caveat, cursive";
+  g.fillText("Let’s Grow Together", 60, 110);
+  g.font = "400 120px Anton, Impact, sans-serif";
+  g.fillText("RAGHV SINGH", 60, 270);
+  g.font = "800 34px Manrope, sans-serif";
+  g.letterSpacing = "6px";
+  g.fillText("EDITOR", 60, 330);
+  g.font = "800 44px Manrope, sans-serif";
+  g.letterSpacing = "1px";
+  g.fillText("IG   @growithraghav", 60, 480);
+  g.fillText("PH   9918861513", 60, 550);
+
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return tex;
+}
+
+const cardGroup = new THREE.Group();
+const faceTex = makeCardTexture();
+const sideMat = new THREE.MeshStandardMaterial({ color: 0x141414, metalness: 0.4, roughness: 0.4 });
+const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.35, metalness: 0.05 });
+const cardGeo = new THREE.BoxGeometry(4.2, 2.6, 0.08);
+const card = new THREE.Mesh(cardGeo, [sideMat, sideMat, sideMat, sideMat, faceMat, sideMat]);
+cardGroup.add(card);
+const edges = new THREE.LineSegments(
+  new THREE.EdgesGeometry(cardGeo),
+  new THREE.LineBasicMaterial({ color: YELLOW })
+);
+cardGroup.add(edges);
+cardGroup.position.set(0.9, 0, 0);
+scene.add(cardGroup);
+
+/* Floating wireframe shapes */
+const shapes = [];
+function addShape(geo, pos, scale) {
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: YELLOW, wireframe: true, transparent: true, opacity: 0.35 }));
+  m.position.copy(pos); m.scale.setScalar(scale);
+  scene.add(m); shapes.push(m);
+  return m;
+}
+addShape(new THREE.IcosahedronGeometry(1, 0), new THREE.Vector3(-3.6, 1.8, -1), 1.1);
+addShape(new THREE.OctahedronGeometry(1, 0), new THREE.Vector3(-3.2, -2.0, 0), 0.8);
+addShape(new THREE.TorusKnotGeometry(0.55, 0.16, 90, 12), new THREE.Vector3(3.8, -2.2, -2), 1.0);
+addShape(new THREE.IcosahedronGeometry(1, 1), new THREE.Vector3(4.2, 2.4, -3), 0.9);
+
+/* Particle field */
+const COUNT = 500;
+const pGeo = new THREE.BufferGeometry();
+const pos = new Float32Array(COUNT * 3);
+for (let i = 0; i < COUNT; i++) {
+  pos[i * 3] = (Math.random() - 0.5) * 16;
+  pos[i * 3 + 1] = (Math.random() - 0.5) * 10;
+  pos[i * 3 + 2] = (Math.random() - 0.5) * 8 - 2;
+}
+pGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: YELLOW, size: 0.035, transparent: true, opacity: 0.7 }));
+scene.add(particles);
+
+/* Pointer + scroll input */
+const pointer = { x: 0, y: 0 };
+window.addEventListener("pointermove", e => {
+  pointer.x = (e.clientX / window.innerWidth - 0.5) * 2;
+  pointer.y = (e.clientY / window.innerHeight - 0.5) * 2;
+});
+let scrollY = 0;
+window.addEventListener("scroll", () => { scrollY = window.scrollY; }, { passive: true });
+
+function resize() {
+  const w = host.clientWidth, h = host.clientHeight;
+  renderer.setSize(w, h, false);
+  renderer.domElement.style.width = w + "px";
+  renderer.domElement.style.height = h + "px";
+  camera.aspect = w / h;
+  camera.position.z = w < 700 ? 9.5 : 7.5;
+  cardGroup.position.x = w < 900 ? 0 : 0.9;
+  cardGroup.position.y = w < 900 ? 1.8 : 0;
+  cardGroup.scale.setScalar(w < 700 ? 0.7 : 1);
+  camera.updateProjectionMatrix();
+}
+window.addEventListener("resize", resize);
+resize();
+
+const clock = new THREE.Clock();
+const targetRot = { x: 0, y: 0 };
+function animate() {
+  const t = clock.getElapsedTime();
+  targetRot.y = pointer.x * 0.5 + Math.sin(t * 0.4) * 0.12;
+  targetRot.x = pointer.y * 0.3;
+  cardGroup.rotation.y += (targetRot.y - cardGroup.rotation.y) * 0.06;
+  cardGroup.rotation.x += (targetRot.x - cardGroup.rotation.x) * 0.06;
+  cardGroup.position.y += ((w2() < 900 ? 1.8 : 0) - cardGroup.position.y) * 0.05 + Math.sin(t * 1.2) * 0.002;
+
+  shapes.forEach((s, i) => {
+    s.rotation.x = t * (0.2 + i * 0.05);
+    s.rotation.y = t * (0.3 + i * 0.04);
+  });
+  particles.rotation.y = t * 0.02 + scrollY * 0.0004;
+  camera.position.y = -scrollY * 0.0016;
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+function w2() { return host.clientWidth; }
+animate();
+</script>
+</body>
+</html>
