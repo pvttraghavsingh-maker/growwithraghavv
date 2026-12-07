@@ -5,177 +5,448 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Grow with Raghav · Editor</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@500;700;800&family=Caveat:wght@700&display=swap">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
   :root {
-    --black: #0b0b0b;
-    --panel: #141414;
-    --yellow: #FFC400;
-    --white: #FFFFFF;
-    --grey: #b5b5b5;
-    --line: #3a3a3a;
+    --bg: #05060a;
+    --panel: rgba(255, 255, 255, 0.04);
+    --line: rgba(255, 255, 255, 0.08);
+    --text: #f4f6fb;
+    --muted: #9aa3b8;
+    --blue: #5b8cff;
+    --blue-soft: #a9c4ff;
+    --glow: rgba(91, 140, 255, 0.45);
+    --ease: cubic-bezier(.2, .7, .2, 1);
   }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html { scroll-behavior: smooth; }
+
   body {
-    background: var(--black);
-    color: var(--white);
-    font-family: Manrope, system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.7;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
   }
-  a { color: inherit; text-decoration: none; }
-  .anton { font-family: Anton, Impact, sans-serif; text-transform: uppercase; font-weight: 400; }
-  .caveat { font-family: Caveat, cursive; }
 
-  /* Nav */
+  a { color: inherit; text-decoration: none; }
+
+  h1, h2, h3 {
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  /* ---------- Background layers ---------- */
+  .bg-fixed {
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(ellipse at 50% 100%, rgba(91,140,255,.25), transparent 60%),
+      radial-gradient(ellipse at 50% 0%, rgba(40,60,120,.25), transparent 55%),
+      var(--bg);
+  }
+  .ribbons {
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    width: 100%; height: 100%; opacity: .75;
+    filter: blur(1px);
+  }
+  .ribbons path {
+    fill: none; stroke-width: 2; stroke-linecap: round;
+    stroke-dasharray: 220 1800;
+    animation: flow 9s linear infinite;
+  }
+  .ribbons path:nth-child(2) { animation-duration: 13s; animation-delay: -4s; opacity: .7; }
+  .ribbons path:nth-child(3) { animation-duration: 17s; animation-delay: -9s; opacity: .5; }
+  @keyframes flow { to { stroke-dashoffset: -2020; } }
+
+  .grain {
+    position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .04;
+    background-image: radial-gradient(#fff 1px, transparent 1px);
+    background-size: 3px 3px;
+  }
+
+  /* ---------- Scroll progress ---------- */
+  .progress {
+    position: fixed; top: 0; left: 0; height: 2px; width: 100%;
+    background: linear-gradient(90deg, var(--blue), var(--blue-soft));
+    box-shadow: 0 0 12px var(--blue);
+    transform: scaleX(0); transform-origin: left; z-index: 100;
+  }
+
+  /* ---------- Nav ---------- */
   nav {
     position: fixed; top: 0; left: 0; right: 0; z-index: 50;
     display: flex; justify-content: space-between; align-items: center;
-    padding: 18px 40px;
-    background: linear-gradient(to bottom, rgba(11,11,11,.9), rgba(11,11,11,0));
+    padding: 18px 6vw;
+    background: rgba(5, 6, 10, .6);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+    animation: dropIn .8s var(--ease) both;
   }
-  .logo { font-family: Anton, sans-serif; font-size: 22px; letter-spacing: 1px; text-transform: uppercase; }
-  .logo span { color: var(--yellow); }
-  nav ul { display: flex; gap: 28px; list-style: none; }
-  nav ul a { font-weight: 800; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: var(--grey); transition: color .2s; }
-  nav ul a:hover { color: var(--yellow); }
+  .logo { font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; }
+  .logo span { color: var(--blue); }
+  nav ul { display: flex; gap: 32px; list-style: none; }
+  nav ul a {
+    position: relative; font-size: 12px; font-weight: 500;
+    letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+    transition: color .25s;
+  }
+  nav ul a::after {
+    content: ""; position: absolute; left: 0; bottom: -6px; width: 100%; height: 1px;
+    background: var(--blue); box-shadow: 0 0 8px var(--blue);
+    transform: scaleX(0); transform-origin: right; transition: transform .4s var(--ease);
+  }
+  nav ul a:hover { color: var(--text); }
+  nav ul a:hover::after { transform: scaleX(1); transform-origin: left; }
 
-  /* Hero */
-  .hero {
-    position: relative; height: 100vh; min-height: 680px;
-    display: grid; grid-template-columns: 1.05fr 1fr; align-items: center;
-    padding: 0 6vw; overflow: hidden;
-  }
-  #scene {
-    position: absolute; inset: 0; z-index: 0;
-  }
-  .hero-text { position: relative; z-index: 2; }
-  .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 26px; }
-  .pill {
-    border: 2px solid var(--black); background: var(--yellow); color: var(--black);
-    border-radius: 99px; padding: 5px 14px; font-weight: 800; font-size: 11px; letter-spacing: 1.5px;
-  }
-  .hero h1 {
-    font-family: Anton, sans-serif; font-weight: 400; text-transform: uppercase;
-    font-size: clamp(64px, 10vw, 150px); line-height: .92; letter-spacing: -.5px;
-  }
-  .hero h1 .y { color: var(--yellow); display: block; }
-  .tagline { font-family: Caveat, cursive; font-size: 34px; color: var(--yellow); margin-top: 18px; }
-  .sub {
-    font-weight: 700; font-size: 17px; line-height: 1.5; color: var(--grey);
-    max-width: 480px; margin: 22px 0 36px;
-  }
-  .strap { font-weight: 800; letter-spacing: 6px; font-size: 13px; color: var(--white); }
-  .cta {
+  /* ---------- Buttons ---------- */
+  .btn {
+    position: relative; overflow: hidden;
     display: inline-flex; align-items: center; gap: 10px;
-    background: var(--yellow); color: #0b0b0b;
-    font-weight: 800; font-size: 14px; letter-spacing: 1.5px; text-transform: uppercase;
-    padding: 16px 28px; border-radius: 99px; transition: transform .2s, box-shadow .2s;
-    margin-top: 34px;
+    padding: 14px 30px; border-radius: 999px;
+    border: 1px solid rgba(169,196,255,.4);
+    color: var(--text); background: transparent;
+    font-size: 13px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
+    transition: transform .3s var(--ease), box-shadow .3s, background .3s;
   }
-  .cta:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(255,196,0,.35); }
-  .scroll-hint {
-    position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
-    font-weight: 800; font-size: 11px; letter-spacing: 3px; color: var(--grey);
-    z-index: 2;
+  .btn::before {
+    content: ""; position: absolute; top: 0; left: -75%; width: 50%; height: 100%;
+    background: linear-gradient(120deg, transparent, rgba(255,255,255,.35), transparent);
+    transform: skewX(-20deg); transition: left .7s var(--ease);
+  }
+  .btn:hover::before { left: 130%; }
+  .btn:hover { transform: translateY(-3px); box-shadow: 0 0 30px var(--glow); }
+  .btn.solid {
+    background: linear-gradient(135deg, #7aa3ff, var(--blue));
+    border-color: transparent; color: #fff;
+    box-shadow: 0 0 24px rgba(91,140,255,.35);
+  }
+  .btn.solid:hover { box-shadow: 0 0 40px var(--glow); }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    position: relative; min-height: 100vh;
+    display: grid; grid-template-columns: 1.1fr .9fr; align-items: center; gap: 60px;
+    padding: 150px 6vw 110px; overflow: hidden;
+  }
+  .beam {
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 2px; height: 100%; z-index: 0; pointer-events: none;
+    background: linear-gradient(to bottom, transparent, #fff 35%, var(--blue-soft) 70%, transparent);
+    box-shadow: 0 0 30px 6px rgba(91,140,255,.5);
+    animation: beamPulse 4s ease-in-out infinite;
+  }
+  .beam-glow {
+    position: absolute; bottom: -10%; left: 50%; transform: translateX(-50%);
+    width: 420px; height: 420px; border-radius: 50%; z-index: 0; pointer-events: none;
+    background: radial-gradient(circle, rgba(169,196,255,.55), rgba(91,140,255,.15) 45%, transparent 70%);
+    filter: blur(20px);
+    animation: beamPulse 4s ease-in-out infinite;
+  }
+  @keyframes beamPulse { 0%,100% { opacity: .6; } 50% { opacity: 1; } }
+
+  .hero-text, .hero-card { position: relative; z-index: 1; }
+
+  .eyebrow {
+    font-size: 12px; font-weight: 500; letter-spacing: .22em; text-transform: uppercase;
+    color: var(--blue-soft); margin-bottom: 22px;
+  }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 30px; }
+  .pill {
+    padding: 6px 16px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--panel); color: var(--muted);
+    font-size: 12px; font-weight: 500; letter-spacing: .08em;
+    transition: transform .3s var(--ease), border-color .3s, color .3s, box-shadow .3s;
+    animation: fadeUp .8s var(--ease) both;
+  }
+  .pill:hover { transform: translateY(-3px); border-color: var(--blue); color: var(--text); box-shadow: 0 0 18px var(--glow); }
+  .pill:nth-child(1) { animation-delay: .2s; }
+  .pill:nth-child(2) { animation-delay: .3s; }
+  .pill:nth-child(3) { animation-delay: .4s; }
+  .pill:nth-child(4) { animation-delay: .5s; }
+
+  .hero h1 {
+    font-size: clamp(54px, 7.5vw, 104px); font-weight: 700; letter-spacing: -0.03em;
+    text-shadow: 0 0 40px rgba(91,140,255,.25);
+  }
+  .hero h1 .word {
+    display: inline-block; opacity: 0; transform: translateY(40px) rotate(3deg);
+    animation: wordUp .9s var(--ease) forwards;
+  }
+  .hero h1 em {
+    font-style: normal;
+    background: linear-gradient(90deg, #ffffff, var(--blue-soft), var(--blue));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
   }
 
-  /* Sections */
-  section { position: relative; padding: 120px 6vw; border-top: 1px solid var(--line); }
-  .head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 14px; margin-bottom: 56px; }
-  .head h2 { font-family: Anton, sans-serif; font-weight: 400; font-size: clamp(40px, 6vw, 76px); text-transform: uppercase; color: var(--yellow); }
-  .head .caveat { font-size: 32px; color: var(--white); }
+  .tagline {
+    margin-top: 18px; font-size: 26px; color: var(--muted);
+    animation: fadeUp .9s .8s var(--ease) both;
+  }
+  .rotator {
+    display: inline-block; position: relative; min-width: 8ch;
+    padding: 2px 14px; margin-left: 6px; border-radius: 10px;
+    background: rgba(91,140,255,.12); border: 1px solid rgba(91,140,255,.35);
+    color: var(--blue-soft); font-weight: 600;
+    box-shadow: 0 0 20px rgba(91,140,255,.2);
+  }
+  .rotator span {
+    position: absolute; left: 14px; top: 2px; white-space: nowrap;
+    opacity: 0; transform: translateY(14px); filter: blur(4px);
+    transition: opacity .6s, transform .6s var(--ease), filter .6s;
+  }
+  .rotator span.active { opacity: 1; transform: none; filter: none; position: relative; left: 0; }
 
-  .services { display: grid; grid-template-columns: 1fr 1fr; column-gap: 60px; }
+  .strap {
+    margin-top: 28px; font-size: 13px; font-weight: 500;
+    letter-spacing: .22em; text-transform: uppercase; color: var(--muted);
+    animation: fadeUp .9s .6s var(--ease) both;
+  }
+  .sub {
+    font-size: 17px; color: var(--muted); max-width: 500px; margin: 22px 0 40px;
+    animation: fadeUp .9s 1s var(--ease) both;
+  }
+  .hero-text .btn { animation: fadeUp .9s 1.2s var(--ease) both; }
+
+  .hero-card {
+    position: relative; padding: 48px 44px;
+    background: linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.01));
+    border: 1px solid rgba(169,196,255,.18); border-radius: 22px;
+    backdrop-filter: blur(16px);
+    box-shadow: 0 0 60px rgba(91,140,255,.18), inset 0 1px 0 rgba(255,255,255,.08);
+    animation: cardIn 1.2s .4s var(--ease) both, bob 7s 1.6s ease-in-out infinite;
+    transition: translate .4s var(--ease);
+  }
+  .hero-card .small {
+    font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--blue-soft);
+  }
+  .hero-card .name { font-size: 46px; font-weight: 700; margin-top: 10px; }
+  .hero-card .role {
+    font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted);
+    margin-top: 10px; padding-bottom: 26px; border-bottom: 1px solid var(--line);
+  }
+  .hero-card .info { margin-top: 26px; display: flex; flex-direction: column; gap: 12px; font-size: 15px; }
+  .hero-card .info div { display: flex; gap: 16px; }
+  .hero-card .info span { min-width: 56px; color: var(--blue-soft); font-weight: 600; letter-spacing: .08em; }
+
+  /* ---------- Marquee ---------- */
+  .marquee {
+    overflow: hidden; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    background: rgba(255,255,255,.02); padding: 24px 0;
+  }
+  .marquee-track {
+    display: flex; width: max-content; animation: marquee 32s linear infinite;
+    font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 500; color: var(--muted);
+  }
+  .marquee-track span { white-space: nowrap; padding-right: 48px; }
+  .marquee-track span::after { content: "✦"; margin-left: 48px; color: var(--blue); }
+
+  /* ---------- Sections ---------- */
+  section { position: relative; padding: 120px 6vw; }
+  .section-head { margin-bottom: 64px; max-width: 680px; }
+  .section-head .eyebrow { margin-bottom: 14px; }
+  .section-head h2 { font-size: clamp(38px, 4.5vw, 58px); font-weight: 700; }
+  .section-head p { color: var(--muted); margin-top: 14px; font-size: 17px; }
+
+  .reveal { opacity: 0; transform: translateY(40px); transition: opacity .9s var(--ease), transform .9s var(--ease); }
+  .reveal.from-left { transform: translateX(-60px); }
+  .reveal.from-right { transform: translateX(60px); }
+  .reveal.from-scale { transform: scale(.94); }
+  .reveal.in { opacity: 1; transform: none; }
+
+  /* Services */
+  .services { display: grid; grid-template-columns: 1fr 1fr; column-gap: 72px; }
   .svc {
-    display: flex; gap: 22px; padding: 26px 0; border-top: 1px solid var(--line);
-    opacity: 0; transform: translateY(30px);
-    transition: opacity .7s ease, transform .7s ease, border-color .3s;
+    display: flex; gap: 24px; padding: 28px 0; border-top: 1px solid var(--line);
+    opacity: 0; transform: translateY(24px);
+    transition: opacity .7s var(--ease), transform .7s var(--ease), padding-left .4s var(--ease), border-color .4s;
   }
   .svc.in { opacity: 1; transform: none; }
-  .svc:hover { border-color: var(--yellow); }
-  .svc .n { font-family: Anton, sans-serif; font-size: 40px; color: var(--yellow); min-width: 56px; line-height: 1; }
-  .svc h3 { font-weight: 800; font-size: 19px; margin-bottom: 6px; }
-  .svc p { font-size: 14px; line-height: 1.5; color: var(--grey); }
+  .svc:hover { padding-left: 12px; border-color: var(--blue); }
+  .svc .n {
+    font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 600;
+    color: var(--blue); min-width: 40px; text-shadow: 0 0 12px var(--glow);
+  }
+  .svc h3 { font-size: 22px; margin-bottom: 6px; }
+  .svc p { font-size: 15px; color: var(--muted); }
 
-  /* Outcomes strip */
+  /* Editing */
+  .edit-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .edit-card {
+    position: relative; overflow: hidden; padding: 36px 32px; border-radius: 18px;
+    background: linear-gradient(160deg, rgba(255,255,255,.06), rgba(255,255,255,.01));
+    border: 1px solid var(--line);
+    transform-style: preserve-3d;
+    transition: opacity .9s var(--ease), transform .25s ease-out, box-shadow .3s, border-color .3s;
+  }
+  .edit-card::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(91,140,255,.22), transparent 45%);
+    opacity: 0; transition: opacity .4s;
+  }
+  .edit-card:hover::after { opacity: 1; }
+  .edit-card:hover { border-color: rgba(91,140,255,.5); box-shadow: 0 0 40px rgba(91,140,255,.2); }
+  .edit-card .tag {
+    font-size: 11px; font-weight: 600; letter-spacing: .2em; color: var(--blue-soft); margin-bottom: 14px;
+  }
+  .edit-card h3 { font-size: 26px; margin-bottom: 12px; }
+  .edit-card p { font-size: 15px; color: var(--muted); }
+  .edit-card ul { list-style: none; margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }
+  .edit-card li {
+    position: relative; font-size: 14px; color: var(--text); padding-left: 20px;
+    opacity: 0; transform: translateX(-10px);
+    transition: opacity .5s var(--ease), transform .5s var(--ease);
+  }
+  .edit-card li::before {
+    content: ""; position: absolute; left: 0; top: 10px; width: 6px; height: 6px;
+    border-radius: 50%; background: var(--blue); box-shadow: 0 0 8px var(--blue);
+  }
+  .edit-card.in li { opacity: 1; transform: none; }
+  .edit-card.in li:nth-child(1) { transition-delay: .3s; }
+  .edit-card.in li:nth-child(2) { transition-delay: .45s; }
+  .edit-card.in li:nth-child(3) { transition-delay: .6s; }
+
+  .edit-flow {
+    margin-top: 64px; display: grid; grid-template-columns: repeat(4, 1fr);
+    border: 1px solid var(--line); border-radius: 18px; overflow: hidden;
+    background: rgba(255,255,255,.02);
+  }
+  .edit-flow div { padding: 30px 24px; font-size: 14px; color: var(--muted); transition: background .4s, color .4s; }
+  .edit-flow div:hover { background: rgba(91,140,255,.1); color: var(--text); }
+  .edit-flow div + div { border-left: 1px solid var(--line); }
+  .edit-flow b {
+    display: block; font-family: 'Space Grotesk', sans-serif; font-size: 24px;
+    font-weight: 600; color: var(--text); margin-bottom: 6px;
+  }
+
+  /* Results */
   .outcomes {
-    display: grid; grid-template-columns: repeat(4, 1fr);
-    border: 2px solid var(--yellow); border-radius: 16px; overflow: hidden;
+    display: grid; grid-template-columns: repeat(4, 1fr); overflow: hidden;
+    border: 1px solid var(--line); border-radius: 18px; background: rgba(255,255,255,.02);
   }
   .outcomes div {
-    text-align: center; padding: 30px 10px; font-weight: 800; font-size: 13px; letter-spacing: 2px;
-    transition: background .3s, color .3s;
+    position: relative; text-align: center; padding: 48px 16px;
+    font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 600;
+    transition: background .4s, color .4s;
   }
-  .outcomes div + div { border-left: 1px solid var(--yellow); }
-  .outcomes div:hover { background: var(--yellow); color: #0b0b0b; }
+  .outcomes div::before {
+    content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: 2px;
+    background: var(--blue); box-shadow: 0 0 10px var(--blue);
+    transform: scaleX(0); transform-origin: left; transition: transform .6s var(--ease);
+  }
+  .outcomes div:hover { background: rgba(91,140,255,.08); }
+  .outcomes div:hover::before { transform: scaleX(1); }
+  .outcomes div + div { border-left: 1px solid var(--line); }
 
-  /* Contact card */
-  .contact { display: grid; grid-template-columns: 1.2fr 1fr; gap: 60px; align-items: center; }
+  /* Contact */
+  .contact { display: grid; grid-template-columns: 1.1fr 1fr; gap: 80px; align-items: center; }
   .card-box {
-    border: 3px solid var(--yellow); border-radius: 22px; padding: 44px;
-    background: var(--panel); position: relative; overflow: hidden;
+    position: relative; overflow: hidden; padding: 56px 50px; border-radius: 22px;
+    background: rgba(8,10,18,.8); border: 1px solid rgba(169,196,255,.2);
+    box-shadow: 0 0 60px rgba(91,140,255,.15);
+    transition: transform .25s ease-out;
   }
-  .card-box .caveat { font-size: 36px; color: var(--yellow); }
-  .card-box .name { font-family: Anton, sans-serif; font-size: 62px; line-height: 1; text-transform: uppercase; margin-top: 6px; }
-  .card-box .role { font-weight: 800; letter-spacing: 4px; font-size: 13px; color: var(--yellow); margin-top: 8px; }
-  .info { margin-top: 34px; display: flex; flex-direction: column; gap: 14px; font-weight: 800; font-size: 20px; }
-  .info span { color: var(--yellow); display: inline-block; min-width: 72px; }
+  .card-box::before {
+    content: ""; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+    background: conic-gradient(from 0deg, transparent, rgba(91,140,255,.18), transparent 30%);
+    animation: spin 14s linear infinite; pointer-events: none;
+  }
+  .card-box > * { position: relative; }
+  .card-box .caveat { font-size: 16px; color: var(--blue-soft); letter-spacing: .04em; }
+  .card-box .name { font-size: 54px; font-weight: 700; margin-top: 10px; }
+  .card-box .role {
+    font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--blue-soft); margin-top: 10px;
+  }
+  .card-box .info { margin-top: 34px; display: flex; flex-direction: column; gap: 14px; font-size: 16px; }
+  .card-box .info div { display: flex; gap: 18px; }
+  .card-box .info span { min-width: 56px; color: var(--blue-soft); font-weight: 600; letter-spacing: .08em; }
   .qr {
-    margin-top: 30px; width: 200px; height: 200px; border: 3px dashed var(--yellow); border-radius: 16px;
-    display: flex; align-items: center; justify-content: center; background: #FFFFFF; padding: 8px;
+    margin-top: 34px; width: 184px; height: 184px; padding: 8px;
+    background: #fff; border-radius: 12px;
+    animation: bob 5s ease-in-out infinite;
   }
   .qr img, .qr canvas { width: 100% !important; height: auto !important; display: block; }
-  .contact-copy p { font-size: 18px; line-height: 1.6; color: var(--grey); margin-bottom: 26px; }
-  .contact-copy .anton { font-size: 44px; line-height: 1.05; color: var(--white); margin-bottom: 18px; }
-  .contact-copy .anton em { font-style: normal; color: var(--yellow); }
+
+  .contact-copy h2 { font-size: clamp(40px, 4.5vw, 56px); font-weight: 700; margin-bottom: 20px; }
+  .contact-copy h2 em {
+    font-style: normal;
+    background: linear-gradient(90deg, var(--blue-soft), var(--blue));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .contact-copy p { font-size: 17px; color: var(--muted); margin-bottom: 36px; }
+  .contact-copy .actions { display: flex; flex-wrap: wrap; gap: 16px; }
 
   footer {
-    padding: 34px 6vw; border-top: 1px solid var(--line);
+    padding: 36px 6vw; border-top: 1px solid var(--line);
     display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
-    font-weight: 800; font-size: 12px; letter-spacing: 2px; color: var(--grey);
+    font-size: 13px; color: var(--muted);
   }
 
-  .edit-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
-  .edit-card {
-    border: 2px solid var(--line); border-radius: 18px; padding: 30px;
-    background: var(--panel); transition: border-color .3s, transform .3s;
-    opacity: 0; transform: translateY(30px);
-  }
-  .edit-card.in { opacity: 1; transform: none; }
-  .edit-card:hover { border-color: var(--yellow); transform: translateY(-6px); }
-  .edit-card .tag {
-    font-weight: 800; font-size: 11px; letter-spacing: 2px; color: var(--yellow); margin-bottom: 14px;
-  }
-  .edit-card h3 { font-family: Anton, sans-serif; font-weight: 400; font-size: 28px; text-transform: uppercase; margin-bottom: 12px; }
-  .edit-card p { font-size: 15px; line-height: 1.6; color: var(--grey); }
-  .edit-card ul { list-style: none; margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
-  .edit-card li { font-size: 14px; color: var(--white); font-weight: 700; padding-left: 18px; position: relative; }
-  .edit-card li::before { content: ""; position: absolute; left: 0; top: 8px; width: 8px; height: 8px; background: var(--yellow); border-radius: 2px; }
-  .edit-flow { margin-top: 56px; display: grid; grid-template-columns: repeat(4, 1fr); border: 2px solid var(--yellow); border-radius: 16px; overflow: hidden; }
-  .edit-flow div { padding: 26px 18px; font-size: 13px; line-height: 1.5; color: var(--grey); }
-  .edit-flow div + div { border-left: 1px solid var(--yellow); }
-  .edit-flow b { display: block; font-family: Anton, sans-serif; font-weight: 400; font-size: 26px; color: var(--yellow); margin-bottom: 6px; letter-spacing: 1px; }
+  /* ---------- Keyframes ---------- */
+  @keyframes dropIn { from { transform: translateY(-100%); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+  @keyframes wordUp { to { opacity: 1; transform: none; } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(60px) rotate(2deg); } to { opacity: 1; transform: none; } }
+  @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
 
-  @media (max-width: 900px) {
+  /* ---------- Responsive ---------- */
+  @media (max-width: 960px) {
     nav ul { display: none; }
-    .hero { grid-template-columns: 1fr; padding-top: 90px; align-content: center; }
-    .hero-text { pointer-events: none; }
-    .hero-text .cta { pointer-events: auto; }
-    .services, .contact { grid-template-columns: 1fr; }
+    .hero { grid-template-columns: 1fr; padding-top: 130px; gap: 50px; }
+    .beam, .beam-glow { display: none; }
+    .services, .contact { grid-template-columns: 1fr; gap: 50px; }
+    .services { column-gap: 0; }
+    .edit-grid { grid-template-columns: 1fr 1fr; }
     .outcomes { grid-template-columns: 1fr 1fr; }
     .outcomes div:nth-child(3) { border-left: none; }
-    .outcomes div:nth-child(n+3) { border-top: 1px solid var(--yellow); }
+    .outcomes div:nth-child(n+3) { border-top: 1px solid var(--line); }
+    .edit-flow { grid-template-columns: 1fr 1fr; }
+    .edit-flow div:nth-child(3) { border-left: none; }
+    .edit-flow div:nth-child(n+3) { border-top: 1px solid var(--line); }
     section { padding: 90px 6vw; }
-    .card-box { padding: 30px; }
-    .card-box .name { font-size: 46px; }
+  }
+
+  @media (max-width: 640px) {
+    .edit-grid, .outcomes, .edit-flow { grid-template-columns: 1fr; }
+    .outcomes div + div, .edit-flow div + div { border-left: none; border-top: 1px solid var(--line); }
+    .card-box { padding: 36px 28px; }
+    .card-box .name { font-size: 42px; }
+    .hero-card { padding: 36px 28px; }
+  }
+
+  /* ---------- Reduced motion ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .reveal, .svc, .edit-card, .edit-card li, .hero h1 .word {
+      opacity: 1 !important; transform: none !important;
+    }
   }
 </style>
 </head>
 <body>
+
+<div class="bg-fixed"></div>
+<svg class="ribbons" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="g1" x1="0" x2="1">
+      <stop offset="0" stop-color="#5b8cff" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#a9c4ff"/>
+      <stop offset="1" stop-color="#5b8cff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path d="M-100 620 C 200 380, 500 900, 800 560 S 1300 260, 1550 420" stroke="url(#g1)"/>
+  <path d="M-100 480 C 250 720, 600 200, 900 470 S 1300 700, 1550 500" stroke="url(#g1)"/>
+  <path d="M-100 300 C 300 520, 700 120, 1000 340 S 1350 180, 1550 300" stroke="url(#g1)"/>
+</svg>
+<div class="grain"></div>
+<div class="progress" id="progress"></div>
 
 <nav>
   <div class="logo">Raghav<span>.</span>Singh</div>
@@ -188,40 +459,72 @@
 </nav>
 
 <header class="hero">
-  <div id="scene"></div>
+  <div class="beam"></div>
+  <div class="beam-glow"></div>
+
   <div class="hero-text">
+    <div class="eyebrow">Social Media Strategy &amp; Editing</div>
     <div class="pill-row">
-      <span class="pill">INSTAGRAM</span>
-      <span class="pill">YOUTUBE</span>
-      <span class="pill">LINKEDIN</span>
+      <span class="pill">Instagram</span>
+      <span class="pill">YouTube</span>
+      <span class="pill">LinkedIn</span>
       <span class="pill">X</span>
     </div>
-    <h1>Grow with<span class="y">Raghav</span></h1>
-    <div class="strap" style="margin-top:26px">STRATEGY &nbsp;/&nbsp; CONTENT &nbsp;/&nbsp; GROWTH</div>
-    <div class="tagline">Your Brand, Our Strategy.</div>
-    <p class="sub">Let’s turn your ideas into scroll-stopping content and your brand into a community!</p>
-    <a href="#contact" class="cta">Let’s grow together →</a>
+    <h1 id="heroTitle">Grow with <em>Raghav</em></h1>
+    <div class="tagline">
+      Your Brand, Our
+      <span class="rotator" id="rotator">
+        <span class="active">Strategy.</span>
+        <span>Reels.</span>
+        <span>Posts.</span>
+        <span>Growth.</span>
+      </span>
+    </div>
+    <div class="strap">Strategy &nbsp;/&nbsp; Content &nbsp;/&nbsp; Growth</div>
+    <p class="sub">Let’s turn your ideas into scroll-stopping content and your brand into a community.</p>
+    <a href="#contact" class="btn solid">Let’s grow together →</a>
   </div>
-  <div class="scroll-hint">SCROLL</div>
+
+  <div class="hero-card" id="heroCard">
+    <div class="small">Let’s Grow Together</div>
+    <div class="name">Raghav Singh</div>
+    <div class="role">Editor</div>
+    <div class="info">
+      <div><span>IG</span>@growwithraghav</div>
+      <div><span>PH</span>9918861513</div>
+      <div><span>Mail</span>growwithraghav1907@gmail.com</div>
+    </div>
+  </div>
 </header>
 
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    <span>Social Media Strategy</span><span>Reels &amp; Shorts</span><span>Graphic Design</span><span>Paid Ads</span>
+    <span>Analytics</span><span>Brand Building</span><span>Video Editing</span><span>Profile Optimization</span>
+    <span>Social Media Strategy</span><span>Reels &amp; Shorts</span><span>Graphic Design</span><span>Paid Ads</span>
+    <span>Analytics</span><span>Brand Building</span><span>Video Editing</span><span>Profile Optimization</span>
+  </div>
+</div>
+
 <section id="services">
-  <div class="head">
-    <h2>Services I offer</h2>
-    <div class="caveat">Good Content Builds Great Brands</div>
+  <div class="section-head reveal from-left">
+    <div class="eyebrow">What I offer</div>
+    <h2>Services</h2>
+    <p>Good content builds great brands. Here is how I can help yours grow.</p>
   </div>
   <div class="services" id="svcList"></div>
 </section>
 
 <section id="editing">
-  <div class="head">
+  <div class="section-head reveal from-right">
+    <div class="eyebrow">Editing</div>
     <h2>Editing that grows you</h2>
-    <div class="caveat">Every cut is built to hold attention</div>
+    <p>Every cut is built to hold attention.</p>
   </div>
   <div class="edit-grid">
     <div class="edit-card">
-      <div class="tag">01 · SHORT-FORM</div>
-      <h3>Reels & Shorts</h3>
+      <div class="tag">01 · Short-form</div>
+      <h3>Reels &amp; Shorts</h3>
       <p>Fast, clean edits designed for the first three seconds, so people stay to the end.</p>
       <ul>
         <li>Hook-first openings</li>
@@ -230,8 +533,8 @@
       </ul>
     </div>
     <div class="edit-card">
-      <div class="tag">02 · CAPTIONS</div>
-      <h3>Captions & Text</h3>
+      <div class="tag">02 · Captions</div>
+      <h3>Captions &amp; Text</h3>
       <p>Readable, on-brand captions that work with the sound off, which is how most people scroll.</p>
       <ul>
         <li>Word-by-word animated subtitles</li>
@@ -240,8 +543,8 @@
       </ul>
     </div>
     <div class="edit-card">
-      <div class="tag">03 · COVERS</div>
-      <h3>Thumbnails & Covers</h3>
+      <div class="tag">03 · Covers</div>
+      <h3>Thumbnails &amp; Covers</h3>
       <p>Click-worthy covers and profile visuals that match your feed and stop the thumb.</p>
       <ul>
         <li>Consistent grid aesthetic</li>
@@ -250,7 +553,7 @@
       </ul>
     </div>
     <div class="edit-card">
-      <div class="tag">04 · STORY</div>
+      <div class="tag">04 · Story</div>
       <h3>Long-form Edits</h3>
       <p>YouTube and LinkedIn videos shaped into a clear story with a beginning, a middle and a payoff.</p>
       <ul>
@@ -260,7 +563,7 @@
       </ul>
     </div>
     <div class="edit-card">
-      <div class="tag">05 · REPURPOSE</div>
+      <div class="tag">05 · Repurpose</div>
       <h3>Repurposing</h3>
       <p>One long video becomes a week of content, cut and formatted for every platform.</p>
       <ul>
@@ -270,7 +573,7 @@
       </ul>
     </div>
     <div class="edit-card">
-      <div class="tag">06 · REVIEW</div>
+      <div class="tag">06 · Review</div>
       <h3>Feedback Loop</h3>
       <p>Every edit is checked against your analytics, so the next video performs better than the last.</p>
       <ul>
@@ -280,7 +583,7 @@
       </ul>
     </div>
   </div>
-  <div class="edit-flow">
+  <div class="edit-flow reveal from-scale">
     <div><b>01 Brief</b>We agree on your goals, tone and audience.</div>
     <div><b>02 Edit</b>I cut, caption and design the content.</div>
     <div><b>03 Publish</b>Posts go out on a schedule that fits your audience.</div>
@@ -289,32 +592,38 @@
 </section>
 
 <section id="outcomes">
-  <div class="outcomes">
-    <div>MORE REACH</div>
-    <div>REAL ENGAGEMENT</div>
-    <div>BETTER CONVERSIONS</div>
-    <div>LONG TERM GROWTH</div>
+  <div class="section-head reveal from-left">
+    <div class="eyebrow">Results</div>
+    <h2>What you can expect</h2>
+  </div>
+  <div class="outcomes reveal">
+    <div>More Reach</div>
+    <div>Real Engagement</div>
+    <div>Better Conversions</div>
+    <div>Long-term Growth</div>
   </div>
 </section>
 
 <section id="contact">
   <div class="contact">
-    <div class="card-box">
+    <div class="card-box reveal from-left" id="contactCard">
       <div class="caveat">Let’s Grow Together</div>
       <div class="name">Raghav Singh</div>
-      <div class="role">EDITOR</div>
+      <div class="role">Editor</div>
       <div class="info">
         <div><span>YT</span>@growwithraghav</div>
         <div><span>PH</span>9918861513</div>
-        <div><span>MAIL</span>growwithraghav1907@gmail.com</div>
+        <div><span>Mail</span>growwithraghav1907@gmail.com</div>
       </div>
-      <div class="qr" id="qrBox" aria-label="QR code linking to https://youtube.com/@growwithraghav-k8l?si=H2p_jFHJDLSnnjvc"></div>
+      <div class="qr" id="qrBox" aria-label="QR code linking to the YouTube channel"></div>
     </div>
-    <div class="contact-copy">
-      <div class="anton">More views.<br><em>More growth.</em></div>
+    <div class="contact-copy reveal from-right">
+      <h2>More views.<br><em>More growth.</em></h2>
       <p>Ready to turn your ideas into content people stop for? Reach out and let’s build a plan for your brand.</p>
-      <a href="tel:9918861513" class="cta">Call 9918861513</a>
-      <a href="mailto:growwithraghav1907@gmail.com" class="cta">Send email</a>
+      <div class="actions">
+        <a href="tel:9918861513" class="btn solid">Call 9918861513</a>
+        <a href="mailto:growwithraghav1907@gmail.com" class="btn">Send email</a>
+      </div>
     </div>
   </div>
 </section>
@@ -325,17 +634,17 @@
 </footer>
 
 <script>
-/* ---------- QR code linking to the live site ---------- */
+/* ---------- QR code ---------- */
 new QRCode(document.getElementById("qrBox"), {
-  text: "https://youtube.com/@growwithraghav-k8l?si=H2p_jFHJDLSnnjvc==",
-  width: 184,
-  height: 184,
-  colorDark: "#0b0b0b",
+  text: "https://youtube.com/@growwithraghav-k8l",
+  width: 168,
+  height: 168,
+  colorDark: "#05060a",
   colorLight: "#FFFFFF",
   correctLevel: QRCode.CorrectLevel.M
 });
 
-/* ---------- Services list (from the card) ---------- */
+/* ---------- Services ---------- */
 const services = [
   ["Social Media Strategy", "Customized plans to grow your brand and reach your target audience."],
   ["Content Creation", "Eye-catching posts, reels, stories and creatives that get engagement."],
@@ -352,147 +661,84 @@ const list = document.getElementById("svcList");
 services.forEach(([title, desc], i) => {
   const el = document.createElement("div");
   el.className = "svc";
+  el.style.transitionDelay = (i % 2) * 0.12 + "s";
   el.innerHTML = `<div class="n">${String(i + 1).padStart(2, "0")}</div><div><h3>${title}</h3><p>${desc}</p></div>`;
   list.appendChild(el);
 });
-const io = new IntersectionObserver(entries => {
-  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
-}, { threshold: 0.15 });
-document.querySelectorAll(".svc").forEach(el => io.observe(el));
-document.querySelectorAll(".edit-card").forEach(el => io.observe(el));
 
-/* ---------- 3D scene ---------- */
-const host = document.getElementById("scene");
-const YELLOW = 0xFFC400, BLACK = 0x0b0b0b;
-const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0x0b0b0b, 8, 16);
-
-const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-camera.position.set(0, 0, 7.5);
-
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-host.appendChild(renderer.domElement);
-
-scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-const key = new THREE.DirectionalLight(0xffffff, 1.1);
-key.position.set(3, 4, 5);
-scene.add(key);
-const rim = new THREE.PointLight(YELLOW, 1.4, 20);
-rim.position.set(-4, -2, 3);
-scene.add(rim);
-
-/* Card texture drawn from the card design */
-function makeCardTexture() {
-  const c = document.createElement("canvas");
-  c.width = 1024; c.height = 640;
-  const g = c.getContext("2d");
-  g.fillStyle = "#FFC400"; g.fillRect(0, 0, c.width, c.height);
-  g.fillStyle = "#0b0b0b";
-  g.font = "700 46px Caveat, cursive";
-  g.fillText("Let’s Grow Together", 60, 110);
-  g.font = "400 120px Anton, Impact, sans-serif";
-  g.fillText("RAGHAV SINGH", 60, 270);
-  g.font = "800 34px Manrope, sans-serif";
-  g.letterSpacing = "6px";
-  g.fillText("EDITOR", 60, 330);
-  g.font = "800 44px Manrope, sans-serif";
-  g.letterSpacing = "1px";
-  g.fillText("IG   @growithraghav", 60, 480);
-  g.fillText("PH   9918861513", 60, 550);
-
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  return tex;
-}
-
-const cardGroup = new THREE.Group();
-const faceTex = makeCardTexture();
-const sideMat = new THREE.MeshStandardMaterial({ color: 0x141414, metalness: 0.4, roughness: 0.4 });
-const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.35, metalness: 0.05 });
-const cardGeo = new THREE.BoxGeometry(4.2, 2.6, 0.08);
-const card = new THREE.Mesh(cardGeo, [sideMat, sideMat, sideMat, sideMat, faceMat, sideMat]);
-cardGroup.add(card);
-const edges = new THREE.LineSegments(
-  new THREE.EdgesGeometry(cardGeo),
-  new THREE.LineBasicMaterial({ color: YELLOW })
-);
-cardGroup.add(edges);
-cardGroup.position.set(0.9, 0, 0);
-scene.add(cardGroup);
-
-/* Floating wireframe shapes */
-const shapes = [];
-function addShape(geo, pos, scale) {
-  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: YELLOW, wireframe: true, transparent: true, opacity: 0.35 }));
-  m.position.copy(pos); m.scale.setScalar(scale);
-  scene.add(m); shapes.push(m);
-  return m;
-}
-addShape(new THREE.IcosahedronGeometry(1, 0), new THREE.Vector3(-3.6, 1.8, -1), 1.1);
-addShape(new THREE.OctahedronGeometry(1, 0), new THREE.Vector3(-3.2, -2.0, 0), 0.8);
-addShape(new THREE.TorusKnotGeometry(0.55, 0.16, 90, 12), new THREE.Vector3(3.8, -2.2, -2), 1.0);
-addShape(new THREE.IcosahedronGeometry(1, 1), new THREE.Vector3(4.2, 2.4, -3), 0.9);
-
-/* Particle field */
-const COUNT = 500;
-const pGeo = new THREE.BufferGeometry();
-const pos = new Float32Array(COUNT * 3);
-for (let i = 0; i < COUNT; i++) {
-  pos[i * 3] = (Math.random() - 0.5) * 16;
-  pos[i * 3 + 1] = (Math.random() - 0.5) * 10;
-  pos[i * 3 + 2] = (Math.random() - 0.5) * 8 - 2;
-}
-pGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: YELLOW, size: 0.035, transparent: true, opacity: 0.7 }));
-scene.add(particles);
-
-/* Pointer + scroll input */
-const pointer = { x: 0, y: 0 };
-window.addEventListener("pointermove", e => {
-  pointer.x = (e.clientX / window.innerWidth - 0.5) * 2;
-  pointer.y = (e.clientY / window.innerHeight - 0.5) * 2;
+/* ---------- Split hero title into animated words ---------- */
+const heroTitle = document.getElementById("heroTitle");
+const words = heroTitle.textContent.trim().split(/\s+/);
+const emWord = "Raghav";
+heroTitle.innerHTML = "";
+words.forEach((w, i) => {
+  const span = document.createElement("span");
+  span.className = "word";
+  span.style.animationDelay = (0.15 + i * 0.14) + "s";
+  if (w === emWord) {
+    const em = document.createElement("em");
+    em.textContent = w;
+    span.appendChild(em);
+  } else {
+    span.textContent = w;
+  }
+  heroTitle.appendChild(span);
+  heroTitle.appendChild(document.createTextNode(" "));
 });
-let scrollY = 0;
-window.addEventListener("scroll", () => { scrollY = window.scrollY; }, { passive: true });
 
-function resize() {
-  const w = host.clientWidth, h = host.clientHeight;
-  renderer.setSize(w, h, false);
-  renderer.domElement.style.width = w + "px";
-  renderer.domElement.style.height = h + "px";
-  camera.aspect = w / h;
-  camera.position.z = w < 700 ? 9.5 : 7.5;
-  cardGroup.position.x = w < 900 ? 0 : 0.9;
-  cardGroup.position.y = w < 900 ? 1.8 : 0;
-  cardGroup.scale.setScalar(w < 700 ? 0.7 : 1);
-  camera.updateProjectionMatrix();
-}
-window.addEventListener("resize", resize);
-resize();
+/* ---------- Rotating word ---------- */
+const rotWords = document.querySelectorAll("#rotator span");
+let rotIndex = 0;
+setInterval(() => {
+  rotWords[rotIndex].classList.remove("active");
+  rotIndex = (rotIndex + 1) % rotWords.length;
+  rotWords[rotIndex].classList.add("active");
+}, 2200);
 
-const clock = new THREE.Clock();
-const targetRot = { x: 0, y: 0 };
-function animate() {
-  const t = clock.getElapsedTime();
-  targetRot.y = pointer.x * 0.5 + Math.sin(t * 0.4) * 0.12;
-  targetRot.x = pointer.y * 0.3;
-  cardGroup.rotation.y += (targetRot.y - cardGroup.rotation.y) * 0.06;
-  cardGroup.rotation.x += (targetRot.x - cardGroup.rotation.x) * 0.06;
-  cardGroup.position.y += ((w2() < 900 ? 1.8 : 0) - cardGroup.position.y) * 0.05 + Math.sin(t * 1.2) * 0.002;
-
-  shapes.forEach((s, i) => {
-    s.rotation.x = t * (0.2 + i * 0.05);
-    s.rotation.y = t * (0.3 + i * 0.04);
+/* ---------- Scroll reveal ---------- */
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add("in");
+      io.unobserve(e.target);
+    }
   });
-  particles.rotation.y = t * 0.02 + scrollY * 0.0004;
-  camera.position.y = -scrollY * 0.0016;
-  renderer.render(scene, camera);
-  requestAnimationFrame(animate);
+}, { threshold: 0.15 });
+document.querySelectorAll(".svc, .edit-card, .reveal").forEach(el => io.observe(el));
+
+/* ---------- Scroll progress + ribbon parallax ---------- */
+const progress = document.getElementById("progress");
+const ribbons = document.querySelector(".ribbons");
+window.addEventListener("scroll", () => {
+  const max = document.documentElement.scrollHeight - window.innerHeight;
+  const p = max > 0 ? window.scrollY / max : 0;
+  progress.style.transform = `scaleX(${p})`;
+  ribbons.style.transform = `translateY(${window.scrollY * -0.15}px)`;
+}, { passive: true });
+
+/* ---------- 3D tilt + spotlight on cards ---------- */
+function tilt(el, strength) {
+  el.addEventListener("mousemove", e => {
+    const r = el.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    el.style.transform = `perspective(900px) rotateY(${x * strength}deg) rotateX(${-y * strength}deg) translateY(-4px)`;
+    el.style.setProperty("--mx", (x + 0.5) * 100 + "%");
+    el.style.setProperty("--my", (y + 0.5) * 100 + "%");
+  });
+  el.addEventListener("mouseleave", () => { el.style.transform = ""; });
 }
-function w2() { return host.clientWidth; }
-animate();
+document.querySelectorAll(".edit-card").forEach(el => tilt(el, 6));
+tilt(document.getElementById("contactCard"), 4);
+
+/* Hero card drifts with the mouse on desktop */
+const heroCard = document.getElementById("heroCard");
+window.addEventListener("mousemove", e => {
+  if (window.innerWidth < 960) return;
+  const x = (e.clientX / window.innerWidth - 0.5) * 14;
+  const y = (e.clientY / window.innerHeight - 0.5) * 14;
+  heroCard.style.translate = `${x}px ${y}px`;
+}, { passive: true });
 </script>
 </body>
 </html>
